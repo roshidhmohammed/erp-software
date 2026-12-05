@@ -1,9 +1,10 @@
 import type { CorsOptions } from "cors";
 
 export const trustedOrigins = [
-  process.env.EMPLOYEE_PORTAL_URL,
-  process.env.ADMIN_PORTAL_URL
-].filter((origin): origin is string => Boolean(origin));
+  process.env.NODE_ENV === "production"
+    ? "https://erp-software-sigma-seven.vercel.app"
+    : "http://localhost:5173"
+];
 
 export const corsOptions: CorsOptions = {
   origin(origin, callback) {

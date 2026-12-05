@@ -12,8 +12,8 @@ export const registerEmployeeSchema = z.object({
   body: z.object({
     email: z.email(),
     password: z.string().min(12).max(128),
-    firstName: z.string().trim().min(1).max(100),
-    lastName: z.string().trim().min(1).max(100)
+    firstName: z.string().trim().min(1).max(100).optional(),
+    lastName: z.string().trim().min(1).max(100).optional()
   }).strict(),
   query: z.object({}).optional(),
   params: z.object({}).optional()

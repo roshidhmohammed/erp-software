@@ -62,9 +62,13 @@ export class UserRepository {
   registerEmployeeInvitation(input: {
     email: string;
     passwordHash: string;
-    firstName: string;
-    lastName: string;
+    firstName?: string;
+    lastName?: string;
   }) {
+    const profile = {
+      ...(input.firstName ? { firstName: input.firstName } : {}),
+      ...(input.lastName ? { lastName: input.lastName } : {})
+    };
     return UserModel.findOneAndUpdate(
       {
         email: input.email.toLowerCase(),
@@ -75,8 +79,7 @@ export class UserRepository {
       {
         $set: {
           passwordHash: input.passwordHash,
-          firstName: input.firstName,
-          lastName: input.lastName,
+          ...profile,
           isActive: true,
           registrationStatus: "registered"
         }

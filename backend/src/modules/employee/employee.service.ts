@@ -27,8 +27,8 @@ export class EmployeeService {
   async register(input: {
     email: string;
     password: string;
-    firstName: string;
-    lastName: string;
+    firstName?: string;
+    lastName?: string;
   }) {
     const passwordHash = await this.passwords.hash(input.password);
     const user = await this.repository.registerEmployeeInvitation({
