@@ -1,0 +1,6 @@
+{
+  "watch": ["src", "scripts"],
+  "ext": "ts,json",
+  "ignore": ["dist", "node_modules", "*.test.ts", "*.spec.ts"],
+  "delay": "250"
+}
