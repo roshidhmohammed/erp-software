@@ -1,13 +1,19 @@
 import { z } from "zod";
 
-export const createEmployeeSchema = z.object({
+export const inviteEmployeeSchema = z.object({
+  body: z.object({
+    email: z.email()
+  }).strict(),
+  query: z.object({}).optional(),
+  params: z.object({}).optional()
+});
+
+export const registerEmployeeSchema = z.object({
   body: z.object({
     email: z.email(),
     password: z.string().min(12).max(128),
-    firstName: z.string().min(1).max(100),
-    lastName: z.string().min(1).max(100),
-    roles: z.array(z.enum(["employee", "manager", "department-head"])).optional(),
-    permissions: z.array(z.enum(["employee:read", "employee:create", "employee:update", "employee:delete"])).optional()
+    firstName: z.string().trim().min(1).max(100),
+    lastName: z.string().trim().min(1).max(100)
   }).strict(),
   query: z.object({}).optional(),
   params: z.object({}).optional()
@@ -18,7 +24,7 @@ export const updateEmployeeSchema = z.object({
     firstName: z.string().min(1).max(100).optional(),
     lastName: z.string().min(1).max(100).optional(),
     isActive: z.boolean().optional(),
-    roles: z.array(z.enum(["employee", "manager", "department-head"])).optional(),
+    roles: z.array(z.enum(["employee"])).optional(),
     permissions: z.array(z.enum(["employee:read", "employee:create", "employee:update", "employee:delete"])).optional()
   }).strict().refine((body) => Object.keys(body).length > 0, "At least one field is required"),
   query: z.object({}).optional(),

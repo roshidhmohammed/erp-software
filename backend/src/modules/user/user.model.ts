@@ -24,10 +24,16 @@ const userSchema = new Schema(
       trim: true,
       index: true,
     },
-    passwordHash: { type: String, required: true, select: false },
-    firstName: { type: String, required: true, trim: true },
-    lastName: { type: String, required: true, trim: true },
+    passwordHash: { type: String, required: false, select: false },
+    firstName: { type: String, required: false, trim: true },
+    lastName: { type: String, required: false, trim: true },
     isActive: { type: Boolean, default: true, index: true },
+    registrationStatus: {
+      type: String,
+      enum: ["invited", "registered"],
+      default: "registered",
+      index: true
+    },
     roles: [
       { type: String, enum: USER_ROLES, required: true, default: ["employee"] },
     ],

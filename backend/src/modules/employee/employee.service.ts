@@ -1,7 +1,7 @@
 import { UserRepository } from "../user/user.repository";
 import { PasswordService } from "../../infrastructure/security/password.service";
 import { SessionRepository } from "../auth/session/session.repository";
-import { NotFoundError } from "../../shared/errors/app-error";
+import { ConflictError, NotFoundError } from "../../shared/errors/app-error";
 
 export class EmployeeService {
   constructor(
@@ -10,23 +10,37 @@ export class EmployeeService {
     private readonly sessions = new SessionRepository()
   ) {}
 
-  async create(input: {
+  async invite(email: string) {
+    if (await this.repository.findByEmail(email)) {
+      throw new ConflictError("This email is already registered or invited");
+    }
+
+    try {
+      return await this.repository.createEmployeeInvitation(email);
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictError("This email is already registered or invited");
+      }
+      throw error;
+    }
+  }
+  async register(input: {
     email: string;
     password: string;
     firstName: string;
     lastName: string;
-    roles?: string[];
-    permissions?: string[];
   }) {
     const passwordHash = await this.passwords.hash(input.password);
-    return this.repository.create({
+    const user = await this.repository.registerEmployeeInvitation({
       email: input.email,
       passwordHash,
       firstName: input.firstName,
-      lastName: input.lastName,
-      roles: input.roles,
-      permissions: input.permissions
+      lastName: input.lastName
     });
+    if (!user) {
+      throw new ConflictError("This email has no pending employee invitation or is already registered");
+    }
+    return user;
   }
   async list(page: number, limit: number) {
     const skip = (page - 1) * limit;
@@ -34,18 +48,18 @@ export class EmployeeService {
     return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
   }
   async get(id: string) {
-    const employee = await this.repository.findById(id);
+    const employee = await this.repository.findEmployeeById(id);
     if (!employee) throw new NotFoundError("Employee not found");
     return employee;
   }
   async update(id: string, input: Record<string, unknown>) {
-    const employee = await this.repository.update(id, input);
+    const employee = await this.repository.updateEmployee(id, input);
     if (!employee) throw new NotFoundError("Employee not found");
     if (input.isActive === false) await this.sessions.revokeAll(id);
     return employee;
   }
   async delete(id: string) {
-    const employee = await this.repository.delete(id);
+    const employee = await this.repository.deleteEmployee(id);
     if (!employee) throw new NotFoundError("Employee not found");
     await this.sessions.revokeAll(id);
   }

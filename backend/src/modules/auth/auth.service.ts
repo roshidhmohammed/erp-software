@@ -53,8 +53,8 @@ export class AuthService {
       user: {
         id: user._id.toString(),
         email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        firstName: user.firstName || "",
+        lastName: user.lastName || "",
         isActive: user.isActive,
         roles: user.roles as string[],
         permissions: user.permissions as string[]

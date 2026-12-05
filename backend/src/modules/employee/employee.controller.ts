@@ -6,8 +6,8 @@ const service = new EmployeeService();
 
 export const createEmployee: RequestHandler = async (req, res, next) => {
   try {
-    const employee = await service.create(req.body);
-    res.status(201).json(success("Employee created", { employee }));
+    const employee = await service.invite(req.body.email);
+    res.status(201).json(success("Employee invitation created", { employee }));
   } catch (error) { next(error); }
 };
 

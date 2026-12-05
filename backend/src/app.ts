@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { corsOptions } from "./config/cors.config";
 import { apiRouter } from "./routes";
 import { authRouter } from "./modules/auth/auth.routes";
+import { employeeRouter } from "./modules/employee/employee.routes";
 import { requestId } from "./middlewares/request-id";
 import { errorHandler } from "./middlewares/error-handler";
 import { notFound } from "./middlewares/not-found";
@@ -20,6 +21,7 @@ export function createApp() {
   app.use(cookieParser());
   app.use(requestId);
   app.use("/api/auth", authRouter);
+  app.use("/api/admin/employees", employeeRouter);
   app.use("/api/v1", apiRouter);
   app.use(notFound);
   app.use(errorHandler);

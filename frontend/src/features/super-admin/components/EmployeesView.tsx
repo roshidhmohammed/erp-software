@@ -8,18 +8,18 @@ import { useEmployees } from "../hooks/useEmployees";
 import { StatusBadge } from "./DashboardView";
 import type { Employee, EmployeeInput } from "../types/employee.types";
 
-const employeeSchema = z.object({ email: z.string().trim().email("Enter a valid work email"), name: z.string().trim().optional(), department: z.string().trim().optional() });
+const employeeSchema = z.object({ email: z.string().trim().email("Enter a valid work email") });
 type EmployeeValues = z.infer<typeof employeeSchema>;
 
 export function EmployeesView() {
   const [searchText, setSearchText] = useState(""); const [search, setSearch] = useState(""); const [status, setStatus] = useState(""); const [page, setPage] = useState(1);
   const [modal, setModal] = useState<"create" | "edit" | "view" | null>(null); const [selected, setSelected] = useState<Employee | null>(null); const [notice, setNotice] = useState("");
   const { list, create, update, remove } = useEmployees({ page, pageSize: 8, search, status });
-  const form = useForm<EmployeeValues>({ resolver: zodResolver(employeeSchema), defaultValues: { email: "", name: "", department: "" } });
-  function openCreate() { setSelected(null); form.reset({ email: "", name: "", department: "" }); setNotice(""); setModal("create"); }
-  function openEdit(employee: Employee) { setSelected(employee); form.reset({ email: employee.email, name: employee.name ?? "", department: employee.department ?? "" }); setNotice(""); setModal("edit"); }
+  const form = useForm<EmployeeValues>({ resolver: zodResolver(employeeSchema), defaultValues: { email: "" } });
+  function openCreate() { setSelected(null); form.reset({ email: "" }); setNotice(""); setModal("create"); }
+  function openEdit(employee: Employee) { setSelected(employee); form.reset({ email: employee.email }); setNotice(""); setModal("edit"); }
   async function save(values: EmployeeValues) {
-    const input: EmployeeInput = { email: values.email.trim().toLowerCase(), name: values.name || undefined, department: values.department || undefined };
+    const input: EmployeeInput = { email: values.email.trim().toLowerCase() };
     try { if (modal === "edit" && selected) await update.mutateAsync({ id: selected.id, input }); else await create.mutateAsync(input); setModal(null); }
     catch { setNotice("The employee could not be saved. Check the server connection and try again."); }
   }
@@ -38,8 +38,6 @@ export function EmployeesView() {
       {modal === "view" && selected ? <div className="detail-list"><div><span>Email</span><strong>{selected.email}</strong></div><div><span>Name</span><strong>{selected.name || "Not registered yet"}</strong></div><div><span>Department</span><strong>{selected.department || "—"}</strong></div><div><span>Status</span><StatusBadge status={selected.status} /></div><div><span>Added</span><strong>{new Date(selected.createdAt).toLocaleString()}</strong></div><p className="invite-note">Only administrator-authorized email addresses can complete employee registration.</p><button className="button button-secondary full-width" onClick={() => setModal(null)}>Close</button></div> : <form className="employee-form" onSubmit={(event) => void form.handleSubmit(save)(event)} noValidate>
         {notice && <div className="form-alert" role="alert">{notice}</div>}
         <label className="field-label" htmlFor="employee-email">Work email</label><input className={`text-input ${form.formState.errors.email ? "invalid" : ""}`} id="employee-email" type="email" placeholder="name@company.com" {...form.register("email")} />{form.formState.errors.email && <p className="field-error">{form.formState.errors.email.message}</p>}
-        <label className="field-label" htmlFor="employee-name">Full name <span className="optional">Optional</span></label><input className="text-input" id="employee-name" placeholder="Alex Morgan" {...form.register("name")} />
-        <label className="field-label" htmlFor="employee-department">Department <span className="optional">Optional</span></label><input className="text-input" id="employee-department" placeholder="People & Culture" {...form.register("department")} />
         <div className="invite-note"><Users size={16} /> An invitation will be created for this email. The employee can then finish registration.</div>
         <div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => setModal(null)}>Cancel</button><button type="submit" className="button button-primary" disabled={create.isPending || update.isPending}>{create.isPending || update.isPending ? "Saving…" : modal === "edit" ? "Save changes" : "Send invitation"}</button></div>
       </form>}</section></div>}

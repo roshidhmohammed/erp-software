@@ -1,9 +1,18 @@
 import type { RequestHandler } from "express";
 import { EmployeeAuthService } from "./employee-auth.service";
+import { EmployeeService } from "../../employee/employee.service";
 import { setEmployeeCookies, clearEmployeeCookies } from "../shared/cookies";
 import { success } from "../../../shared/responses/api-response";
 
 const service = new EmployeeAuthService();
+const employeeService = new EmployeeService();
+
+export const registerEmployee: RequestHandler = async (req, res, next) => {
+  try {
+    const user = await employeeService.register(req.body);
+    res.status(201).json(success("Registration successful", { user }));
+  } catch (error) { next(error); }
+};
 
 export const loginEmployee: RequestHandler = async (req, res, next) => {
   try {
