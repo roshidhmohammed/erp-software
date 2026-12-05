@@ -14,7 +14,13 @@ export function AppRoutes() {
   const dispatch = useAppDispatch();
   const restored = useRef(false);
   useEffect(() => {
-    if (!restored.current) { restored.current = true; void dispatch(restoreSession()); }
+    if (!restored.current) {
+      restored.current = true;
+      const portal = window.location.pathname.startsWith(ROUTES.employeeBase)
+        ? "employee"
+        : "super_admin";
+      void dispatch(restoreSession(portal));
+    }
     const handleUnauthorized = () => dispatch(setUser(null));
     window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
@@ -25,11 +31,13 @@ export function AppRoutes() {
     <Route path={ROUTES.superAdminLogin} element={<LoginPage portal="super_admin" />} />
     <Route path={ROUTES.employeeLogin} element={<LoginPage portal="employee" />} />
     <Route path={ROUTES.employeeRegister} element={<RegisterPage />} />
-    <Route element={<SuperAdminProtectedRoute />}>
+    <Route path={ROUTES.superAdminBase} element={<SuperAdminProtectedRoute />}>
       <Route path={ROUTES.superAdminDashboard} element={<DashboardPage />} />
       <Route path={ROUTES.employees} element={<EmployeesPage />} />
     </Route>
-    <Route element={<EmployeeProtectedRoute />}><Route path={ROUTES.employeeDashboard} element={<EmployeeDashboardPage />} /></Route>
+    <Route path={ROUTES.employeeBase} element={<EmployeeProtectedRoute />}>
+      <Route path={ROUTES.employeeDashboard} element={<EmployeeDashboardPage />} />
+    </Route>
     <Route path="*" element={<main className="center-screen"><div className="card"><h1>Page not found</h1><a className="text-link" href={ROUTES.home}>Return to sign in</a></div></main>} />
   </Routes></BrowserRouter>;
 }

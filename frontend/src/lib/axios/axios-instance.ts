@@ -10,7 +10,9 @@ export const apiClient = axios.create({
 apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
+    const url = axios.isAxiosError(error) ? error.config?.url ?? "" : "";
+    const isAuthEndpoint = /\/auth\/(?:employee\/|super-admin\/)?(?:login|register|refresh|me|logout|logout-all)$/.test(url);
+    if (axios.isAxiosError(error) && error.response?.status === 401 && !isAuthEndpoint) {
       window.dispatchEvent(new Event("auth:unauthorized"));
     }
     return Promise.reject(error);

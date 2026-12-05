@@ -65,7 +65,7 @@ export function AuthView({
   async function onLogin(values: LoginFormValues) {
     setApiError("");
     try {
-      const user = await dispatch(signIn(values)).unwrap();
+      const user = await dispatch(signIn({ payload: values, portal })).unwrap();
       if (user.role !== portal) {
         setApiError("This account does not have access to this portal.");
         return;

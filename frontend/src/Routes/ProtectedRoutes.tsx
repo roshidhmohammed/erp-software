@@ -3,14 +3,20 @@ import { useAppSelector } from "../app/store/hooks";
 import { ROUTES } from "../constants/route.constants";
 import { LoadingScreen } from "../components/feedback/LoadingScreen";
 
-function RoleGuard({ role }: { role: "super_admin" | "employee" }) {
+export function SuperAdminProtectedRoute() {
   const { user, isAuthenticated, isInitialized } = useAppSelector((state) => state.auth);
   const location = useLocation();
-  if (!isInitialized) return <LoadingScreen label="Restoring your secure session" />;
-  if (!isAuthenticated || !user) return <Navigate to={role === "super_admin" ? ROUTES.superAdminLogin : ROUTES.employeeLogin} replace state={{ from: location }} />;
-  if (user.role !== role) return <Navigate to={user.role === "super_admin" ? ROUTES.superAdminDashboard : ROUTES.employeeDashboard} replace />;
+  if (!isInitialized) return <LoadingScreen label="Restoring administrator session" />;
+  if (!isAuthenticated || !user) return <Navigate to={ROUTES.superAdminLogin} replace state={{ from: location }} />;
+  if (user.role !== "super_admin") return <Navigate to={ROUTES.employeeDashboard} replace />;
   return <Outlet />;
 }
 
-export function SuperAdminProtectedRoute() { return <RoleGuard role="super_admin" />; }
-export function EmployeeProtectedRoute() { return <RoleGuard role="employee" />; }
+export function EmployeeProtectedRoute() {
+  const { user, isAuthenticated, isInitialized } = useAppSelector((state) => state.auth);
+  const location = useLocation();
+  if (!isInitialized) return <LoadingScreen label="Restoring employee session" />;
+  if (!isAuthenticated || !user) return <Navigate to={ROUTES.employeeLogin} replace state={{ from: location }} />;
+  if (user.role !== "employee") return <Navigate to={ROUTES.superAdminDashboard} replace />;
+  return <Outlet />;
+}

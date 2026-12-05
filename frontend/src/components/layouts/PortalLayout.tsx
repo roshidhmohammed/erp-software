@@ -14,7 +14,7 @@ export function PortalLayout({
   const navigate = useNavigate();
   const admin = portal === "super_admin";
   async function logout() {
-    await dispatch(signOut());
+    await dispatch(signOut(portal));
     navigate(admin ? ROUTES.superAdminLogin : ROUTES.employeeLogin, {
       replace: true,
     });

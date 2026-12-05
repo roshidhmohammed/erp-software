@@ -17,20 +17,25 @@ const initialState: AuthState = {
   isLoading: false,
   isInitialized: false,
 };
-export const restoreSession = createAsyncThunk("auth/restore", async () =>
-  authService.me(),
+export const restoreSession = createAsyncThunk(
+  "auth/restore",
+  async (portal: AuthUser["role"]) => authService.me(portal),
 );
 export const signIn = createAsyncThunk(
   "auth/signIn",
-  async (payload: LoginPayload) => authService.login(payload),
+  async ({ payload, portal }: { payload: LoginPayload; portal: AuthUser["role"] }) =>
+    authService.login(payload, portal),
 );
 export const signUp = createAsyncThunk(
   "auth/signUp",
   async (payload: RegisterPayload) => authService.register(payload),
 );
-export const signOut = createAsyncThunk("auth/signOut", async () => {
-  await authService.logout();
-});
+export const signOut = createAsyncThunk(
+  "auth/signOut",
+  async (portal: AuthUser["role"]) => {
+    await authService.logout(portal);
+  },
+);
 
 const authSlice = createSlice({
   name: "auth",
@@ -47,14 +52,21 @@ const authSlice = createSlice({
         state.isLoading = true;
       })
       .addCase(restoreSession.fulfilled, (state, action) => {
+        if (state.isAuthenticated && state.user) {
+          state.isLoading = false;
+          state.isInitialized = true;
+          return;
+        }
         state.user = action.payload;
         state.isAuthenticated = Boolean(action.payload);
         state.isLoading = false;
         state.isInitialized = true;
       })
       .addCase(restoreSession.rejected, (state) => {
-        state.user = null;
-        state.isAuthenticated = false;
+        if (!state.isAuthenticated || !state.user) {
+          state.user = null;
+          state.isAuthenticated = false;
+        }
         state.isLoading = false;
         state.isInitialized = true;
       })

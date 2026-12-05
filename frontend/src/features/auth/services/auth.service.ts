@@ -48,25 +48,47 @@ function normalizeAuthUser(response: unknown, fallbackRole?: AuthUser["role"]): 
   };
 }
 
+async function restorePortalSession(
+  role: AuthUser["role"],
+  profilePath: string,
+  refreshPath: string,
+): Promise<AuthUser | null> {
+  try {
+    const { data } = await apiClient.get<unknown>(profilePath);
+    return normalizeAuthUser(data, role);
+  } catch (error) {
+    if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error;
+  }
+
+  try {
+    await apiClient.post(refreshPath);
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) return null;
+    throw error;
+  }
+
+  try {
+    const { data } = await apiClient.get<unknown>(profilePath);
+    return normalizeAuthUser(data, role);
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) return null;
+    throw error;
+  }
+}
+
 export const authService = {
-  async me(): Promise<AuthUser | null> {
-    for (const [path, role] of [
-      ["/v1/auth/super-admin/me", "super_admin"],
-      ["/v1/auth/employee/me", "employee"],
-    ] as const) {
-      try {
-        const { data } = await apiClient.get<unknown>(path);
-        return normalizeAuthUser(data, role);
-      } catch (error) {
-        if (!axios.isAxiosError(error)) throw error;
-        if (error.response?.status !== 401) throw error;
-      }
-    }
-    return null;
+  async me(portal: AuthUser["role"]): Promise<AuthUser | null> {
+    const paths: [string, string] = portal === "super_admin"
+      ? ["/v1/auth/super-admin/me", "/v1/auth/super-admin/refresh"]
+      : ["/v1/auth/employee/me", "/v1/auth/employee/refresh"];
+    return restorePortalSession(portal, paths[0], paths[1]);
   },
-  async login(payload: LoginPayload): Promise<AuthUser> {
-    const { data } = await apiClient.post<unknown>("/auth/login", payload);
-    return normalizeAuthUser(data);
+  async login(payload: LoginPayload, portal: AuthUser["role"]): Promise<AuthUser> {
+    const path = portal === "super_admin"
+      ? "/v1/auth/super-admin/login"
+      : "/v1/auth/employee/login";
+    const { data } = await apiClient.post<unknown>(path, payload);
+    return normalizeAuthUser(data, portal);
   },
   async register(payload: RegisterPayload): Promise<AuthUser> {
     const { data } = await apiClient.post<unknown>(
@@ -78,15 +100,10 @@ export const authService = {
     );
     return normalizeAuthUser(data, "employee");
   },
-  async logout(): Promise<void> {
-    for (const path of ["/v1/auth/super-admin/logout", "/v1/auth/employee/logout"]) {
-      try {
-        await apiClient.post(path);
-        return;
-      } catch (error) {
-        if (axios.isAxiosError(error) && error.response?.status === 401) continue;
-        throw error;
-      }
-    }
+  async logout(portal: AuthUser["role"]): Promise<void> {
+    const path = portal === "super_admin"
+      ? "/v1/auth/super-admin/logout"
+      : "/v1/auth/employee/logout";
+    await apiClient.post(path);
   },
 };
