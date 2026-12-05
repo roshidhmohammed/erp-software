@@ -13,9 +13,24 @@ export const createEmployee: RequestHandler = async (req, res, next) => {
 
 export const listEmployees: RequestHandler = async (req, res, next) => {
   try {
-    const page = Number(req.query.page || 1);
-    const limit = Math.min(Number(req.query.limit || 20), 100);
-    res.status(200).json(success("Employees", await service.list(page, limit)));
+    const requestedPage = Number(req.query.page);
+    const requestedLimit = Number(req.query.limit);
+    const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, 100)
+      : 20;
+    const status = req.query.status;
+    const filter = {
+      ...(typeof req.query.search === "string" ? { search: req.query.search } : {}),
+      ...(status === "active" || status === "invited" || status === "inactive" ? { status } : {})
+    };
+    res.status(200).json(success("Employees", await service.list(page, limit, filter)));
+  } catch (error) { next(error); }
+};
+
+export const employeeSummary: RequestHandler = async (_req, res, next) => {
+  try {
+    res.status(200).json(success("Employee summary", await service.summary()));
   } catch (error) { next(error); }
 };
 

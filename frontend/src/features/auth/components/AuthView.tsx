@@ -164,7 +164,7 @@ export function AuthView({
               type={showPassword ? "text" : "password"}
               autoComplete={registerMode ? "new-password" : "current-password"}
               placeholder={
-                registerMode ? "At least 8 characters" : "Enter your password"
+                registerMode ? "At least 12 characters" : "Enter your password"
               }
               {...passwordField}
             />

@@ -21,6 +21,7 @@ export const registerEmployeeSchema = z.object({
 
 export const updateEmployeeSchema = z.object({
   body: z.object({
+    email: z.email().transform((email) => email.trim().toLowerCase()).optional(),
     firstName: z.string().min(1).max(100).optional(),
     lastName: z.string().min(1).max(100).optional(),
     isActive: z.boolean().optional(),

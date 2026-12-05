@@ -1,4 +1,4 @@
-import { UserRepository } from "../user/user.repository";
+import { UserRepository, type EmployeeFilter } from "../user/user.repository";
 import { PasswordService } from "../../infrastructure/security/password.service";
 import { SessionRepository } from "../auth/session/session.repository";
 import { ConflictError, NotFoundError } from "../../shared/errors/app-error";
@@ -42,10 +42,22 @@ export class EmployeeService {
     }
     return user;
   }
-  async list(page: number, limit: number) {
+  async list(page: number, limit: number, filter: EmployeeFilter = {}) {
     const skip = (page - 1) * limit;
-    const [items, total] = await Promise.all([this.repository.list(skip, limit), this.repository.count()]);
+    const [employees, total] = await Promise.all([
+      this.repository.list(skip, limit, filter),
+      this.repository.count(filter)
+    ]);
+    const items = employees.map((employee) => ({
+      ...employee,
+      status: employee.registrationStatus === "invited"
+        ? "invited"
+        : employee.isActive ? "active" : "inactive"
+    }));
     return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+  }
+  summary() {
+    return this.repository.summary();
   }
   async get(id: string) {
     const employee = await this.repository.findEmployeeById(id);
@@ -53,10 +65,19 @@ export class EmployeeService {
     return employee;
   }
   async update(id: string, input: Record<string, unknown>) {
-    const employee = await this.repository.updateEmployee(id, input);
+    const update = {
+      ...input,
+      ...(typeof input.email === "string" ? { email: input.email.trim().toLowerCase() } : {})
+    };
+    const employee = await this.repository.updateEmployee(id, update);
     if (!employee) throw new NotFoundError("Employee not found");
     if (input.isActive === false) await this.sessions.revokeAll(id);
-    return employee;
+    return {
+      ...employee,
+      status: employee.registrationStatus === "invited"
+        ? "invited"
+        : employee.isActive ? "active" : "inactive"
+    };
   }
   async delete(id: string) {
     const employee = await this.repository.deleteEmployee(id);

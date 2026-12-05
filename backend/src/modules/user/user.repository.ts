@@ -1,5 +1,32 @@
 import { UserModel, type User } from "./user.model";
 
+export type EmployeeFilter = {
+  search?: string;
+  status?: "active" | "invited" | "inactive";
+};
+
+function employeeQuery(filter: EmployeeFilter = {}) {
+  const query: Record<string, unknown> = { roles: "employee" };
+  if (filter.status === "active") {
+    query.registrationStatus = "registered";
+    query.isActive = true;
+  } else if (filter.status === "invited") {
+    query.registrationStatus = "invited";
+  } else if (filter.status === "inactive") {
+    query.registrationStatus = "registered";
+    query.isActive = false;
+  }
+  if (filter.search?.trim()) {
+    const search = filter.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    query.$or = [
+      { email: { $regex: search, $options: "i" } },
+      { firstName: { $regex: search, $options: "i" } },
+      { lastName: { $regex: search, $options: "i" } }
+    ];
+  }
+  return query;
+}
+
 export class UserRepository {
   findByEmail(email: string) {
     return UserModel.findOne({ email: email.toLowerCase() }).select("-passwordHash").lean();
@@ -57,11 +84,20 @@ export class UserRepository {
       { new: true, runValidators: true }
     ).select("-passwordHash").lean();
   }
-  list(skip: number, limit: number) {
-    return UserModel.find({ roles: "employee" }).select("-passwordHash").sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
+  list(skip: number, limit: number, filter: EmployeeFilter = {}) {
+    return UserModel.find(employeeQuery(filter)).select("-passwordHash").sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
   }
-  count() {
-    return UserModel.countDocuments({ roles: "employee" });
+  count(filter: EmployeeFilter = {}) {
+    return UserModel.countDocuments(employeeQuery(filter));
+  }
+  async summary() {
+    const employeeFilter = { roles: "employee" };
+    const [total, active, invited] = await Promise.all([
+      UserModel.countDocuments(employeeFilter),
+      UserModel.countDocuments({ ...employeeFilter, registrationStatus: "registered", isActive: true }),
+      UserModel.countDocuments({ ...employeeFilter, registrationStatus: "invited" })
+    ]);
+    return { total, active, invited, departments: 0 };
   }
   updateEmployee(id: string, input: Record<string, unknown>) {
     return UserModel.findOneAndUpdate(

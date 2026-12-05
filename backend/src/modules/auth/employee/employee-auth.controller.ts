@@ -9,8 +9,10 @@ const employeeService = new EmployeeService();
 
 export const registerEmployee: RequestHandler = async (req, res, next) => {
   try {
-    const user = await employeeService.register(req.body);
-    res.status(201).json(success("Registration successful", { user }));
+    await employeeService.register(req.body);
+    const result = await service.login(req.body.email, req.body.password);
+    setEmployeeCookies(res, result.accessToken, result.refreshToken);
+    res.status(201).json(success("Registration successful", { user: result.user }));
   } catch (error) { next(error); }
 };
 
